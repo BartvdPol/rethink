@@ -1,10 +1,9 @@
-#!/bin/bash
+#!/bin/sh
 set -eu
 umask 077
 
 OPTIONS=/data/options.json
 CONFIG=/data/config.json
-mkdir -p /data/state
 
 if ! jq -e '(.mqtt_host | type == "string" and length > 0) and (.mqtt_port | type == "number" and . >= 1 and . <= 65535) and (.mqtt_user | type == "string" and length > 0) and (.mqtt_password | type == "string" and length > 0)' "$OPTIONS" >/dev/null; then
     echo "[rethink] Configure MQTT host, port, username and password first." >&2
@@ -24,10 +23,8 @@ jq '{
   ca_cert_file: "/data/ca.cert",
   https_port: 443,
   mqtts_port: 8885,
-  mqtt_port: 1885,
-  thinq1_http_port: {},
-  thinq1_https_port: 46030,
-  thinq1_port: 47878,
+  thinq1_https_port: {},
+  thinq1_port: {},
   management_port: 44401,
   log: ["status"]
 }' "$OPTIONS" > "$CONFIG.tmp"

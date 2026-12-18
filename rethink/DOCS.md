@@ -1,160 +1,47 @@
-# rethink – LG ThinQ Local Server
+# Rethink lokaal gebruiken
 
-Runs [rethink](https://github.com/anszom/rethink) as a native Home Assistant add-on. Replaces LG's ThinQ cloud entirely: AC units connect to this add-on instead of LG's servers, and their state is published to Home Assistant via MQTT auto-discovery. No internet access required after initial setup.
+## App en MQTT
 
-Tested with LG wall-mount AC units using the `RTK_RTL8720cm` Wi-Fi module (`clip_ble_v1.9.223`, `protocolVer: 4.9`, `deviceType: 401`).
+Werk een bestaande installatie bij via de App Store zodat de Supervisor dezelfde app en `/data` hergebruikt. Maak vooraf een gedeeltelijke appback-up. Daarin staan de MQTT-instellingen en de CA waarmee gekoppelde apparaten de server vertrouwen. Bewaar die back-up afgeschermd.
 
----
+Stel bij een nieuwe installatie `hostname` in op `rethink.lgthinq.com` en vul `mqtt_host`, `mqtt_port`, `mqtt_user` en `mqtt_password` in. Gebruik dezelfde broker als de MQTT-integratie van Home Assistant, met een eigen account voor Rethink. In deze installatie is dat `192.168.178.52:1883`. MQTT op 1883 tussen app en broker gebruikt geen TLS. Houd die verbinding op het vertrouwde lokale netwerk.
 
-## Prerequisites
+Open **Rethink** via het Home Assistant-zijpaneel. Zet **Starten bij opstarten** en **Watchdog** aan. De watchdog controleert of de beheerinterface antwoordt. Controleer daarnaast na een update in het app-log of `HA mqtt connection established` verschijnt.
 
-Before installing this add-on you need:
+## DNS en netwerk
 
-- **Mosquitto broker** add-on (handles MQTT between rethink and HA)
-- **AdGuard Home** add-on _or_ a router capable of custom DNS rewrites (see [DNS setup](#dns-setup))
-- A Wi-Fi capable laptop or desktop for the one-time provisioning step per device
-- Node.js ≥ 20 on the provisioning machine (`brew install node` on macOS)
+Laat de IoT-Wi-Fi via DHCP Pi-hole gebruiken. In deze installatie is Pi-hole `192.168.178.50`. De lokale A-records voor `common.lgthinq.com` en `rethink.lgthinq.com` wijzen beide naar HAOS op `192.168.178.48`. Controleer beide namen vanaf het IoT-netwerk en controleer bij dual-stack ook dat er geen bruikbaar publiek AAAA-antwoord terugkomt.
 
----
+De Wi-Fi-module heeft lokaal TCP 443 (provisioning) en TCP 8885 (apparaat-MQTT over TLS) naar HAOS nodig. Houd WAN-toegang voor de module geblokkeerd en beperk toegang tot deze poorten tot vertrouwde clients en de noodzakelijke IoT-apparaten. Publiceer deze poorten niet op internet. Het beheer loopt via Home Assistant Ingress op de interne containerpoort 44401. De ThinQ1-listeners en onversleutelde apparaat-MQTT zijn uitgeschakeld. Voor deze poortconfiguratie zijn geen tijdelijke hostpoortreserveringen nodig.
 
-## Step 1 — Install and configure Mosquitto
+## LG P12SND koppelen
 
-Install the **Mosquitto broker** add-on from the HA Add-on Store.
+1. Controleer eerst of de bestaande ProtoART-entiteiten beschikbaar blijven. Laat ProtoART en de bijbehorende MQTT-instellingen actief. Controleer of de originele LG-module bereikbaar is voor lokale Wi-Fi-provisioning.
+2. Haal de upstream-tool op een laptop met Wi-Fi en Node.js 20 of hoger op, terwijl de laptop nog internet heeft.
 
-In the Mosquitto **Configuration** tab, add a dedicated user for rethink:
-
-```yaml
-logins:
-  - username: rethink
-    password: changeme
-```
-
-Start Mosquitto. When prompted, accept the **auto-discovered MQTT integration** that HA offers.
-
-> If rethink loses its MQTT connection after a HA update or restart, re-add the `logins` entry — it can be reset by the add-on.
-
----
-
-## Step 2 — DNS setup
-
-LG devices resolve `common.lgthinq.com` and `rethink.lgthinq.com` via DNS. Both must resolve to your HA machine's IP address. There are two ways to achieve this.
-
-### Option A — AdGuard Home (recommended)
-
-Install the **AdGuard Home** add-on from the HA Add-on Store. Open its web UI via the "Open Web UI" button (not port 3000 directly — HAOS proxies it).
-
-1. Set admin credentials on first launch
-2. Go to **Filters → DNS rewrites** and add:
-   - `common.lgthinq.com` → `<your HA IP>`
-   - `rethink.lgthinq.com` → `<your HA IP>`
-3. Go to **Settings → DNS settings → Access settings** and set **Allowed clients** to `0.0.0.0/0` so devices on other VLANs can query it
-
-Then configure your IoT network's DHCP to hand out your HA machine's IP as the primary DNS server. This is done in your router's DHCP settings for the relevant network or VLAN.
-
-### Option B — Router DNS rewrites
-
-If your router supports custom DNS host overrides or local DNS records (common in OpenWrt, pfSense, OPNsense, and similar), add two A records pointing both `common.lgthinq.com` and `rethink.lgthinq.com` to your HA machine's IP.
-
-Make sure the IoT network's DHCP server hands out the router as the DNS server, and that the router forwards queries it cannot answer to an upstream resolver.
-
-> **Note:** Some consumer routers only support custom DNS for their own domain suffix and cannot override public domains like `lgthinq.com`. If your router does not support this, use AdGuard Home.
-
----
-
-## Step 3 — Install this add-on
-
-Copy the `rethink` folder from this repository into `/addons/` on your HAOS machine (accessible via the Samba share add-on), then:
-
-1. Run `ha supervisor reload` from the SSH terminal
-2. Go to **Settings → Add-ons → Add-on Store → ⋮ → Check for updates**
-3. Install **rethink – LG ThinQ Local Server** from the **Local** section
-
-### Configuration
-
-| Option | Default | Description |
-|--------|---------|-------------|
-| `hostname` | `rethink.lgthinq.com` | DNS name used in TLS certificate generation. Must match what `common.lgthinq.com` and `rethink.lgthinq.com` resolve to. Must be a real DNS name — IP addresses do not work. |
-| `direct_access` | `false` | When disabled, the management UI is only accessible via the HA sidebar. When enabled, it is also reachable directly at port 44401. |
-
-Start the add-on after saving the configuration.
-
----
-
-## Step 4 — Provision each AC unit
-
-Provisioning is a one-time step per device performed from a Wi-Fi capable machine. You will need the [rethink-setup](https://github.com/anszom/rethink) script from the upstream repository.
-
-```bash
-git clone https://github.com/anszom/rethink ~/rethink-setup
-cd ~/rethink-setup
-npm install
-```
-
-**For each unit:**
-
-1. Enter Wi-Fi setup mode on the indoor unit (hold the Wi-Fi button on the unit or use the remote — the LED blinks rapidly when ready)
-2. On your laptop, connect to the open Wi-Fi network broadcast by the unit. It will be named `LGE_AC2_open` or similar — **not** the network that includes your unit's MAC address
-3. Run the provisioning script:
    ```bash
-   npx tsx rethink-setup.ts 192.168.120.254 YOUR_SSID 'YOUR_PASSWORD'
+   git clone https://github.com/anszom/rethink.git
+   cd rethink
+   git checkout --detach e1ebe57ee8e66b4444800fa752e3192f5832b930
+   npm ci --ignore-scripts
    ```
-   > Use single quotes around the Wi-Fi password if it contains `!` or other shell-special characters
-4. The unit beeps and reconnects to your Wi-Fi network
-5. Confirm it appears in the rethink management UI (accessible from the HA sidebar)
 
-The expected provisioning output ends with:
+3. Zet de LG-module in Wi-Fi-koppelmodus met de afstandsbediening. Voor de P12SND.NS0 noemt LG circa drie seconden op de aan-uitknop. Gebruik de handleiding van jouw afstandsbediening als die afwijkt. Verbind de laptop met het tijdelijke LG-netwerk en gebruik het gatewayadres dat de laptop daarop krijgt. Meestal is dit `192.168.120.254`. Herstel de verbinding met het gewone netwerk na het koppelen. Een fabrieksreset is geen onderdeel van deze stappen.
+4. Voer lokaal in Bash het volgende uit. Het Wi-Fi-wachtwoord staat tijdens de uitvoering in de procesargumenten. Gebruik hiervoor een vertrouwde laptop.
 
-```
-{ cmd: 'setDeviceInfo', data: { protocolVer: '4.9', ... encrypt_val: '...', ... } }
-{ cmd: 'setCertInfo',   data: { result: '000', ... } }
-{ cmd: 'setApInfo',     data: { result: '000', ... } }
-{ cmd: 'releaseDev',    data: { result: '000', ... } }
-Setup completed, the device will now connect to your Wi-Fi
-ThinQ2 setup successful, see rethink-cloud logs for a follow-up
-```
+   ```bash
+   read -rp 'Gateway LG: ' LG_GATEWAY
+   read -rp 'IoT-SSID: ' LG_SSID
+   read -rsp 'IoT-wachtwoord: ' LG_WIFI_PASSWORD
+   printf '\n'
+   ./node_modules/.bin/tsx rethink-setup.ts "$LG_GATEWAY" "$LG_SSID" "$LG_WIFI_PASSWORD"
+   unset LG_WIFI_PASSWORD
+   ```
 
-HA will auto-discover the device via MQTT shortly after. No restart required.
+5. Open het Rethink-paneel en noteer de gerapporteerde model-ID en beschikbare entiteiten. Controleer eerst alleen status en temperatuur. Test daarna één afzonderlijk commando via Rethink en controleer of ProtoART dezelfde wijziging terugmeldt. Laat bestaande automatiseringen vooralsnog hun huidige ProtoART-entiteiten gebruiken. Controleer de firewalllogs voor de LG-module tijdens koppeling en normaal bedrijf.
 
----
+## Active Energy Control
 
-## Management UI
+Upstream ondersteunt Active Energy Control bij airco's die de bijbehorende capability melden. Rethink biedt dan in koelbedrijf een selectie met uit, 80%, 60% en 40%. De P12SND-productdocumentatie beschrijft energieregeling, maar de exacte ThinQ-model-ID, firmware-capabilities en beschikbare Rethink-entiteiten moeten op dit toestel nog worden vastgesteld. Test pas na succesvolle koppeling met de airco aan in koelbedrijf. Controleer de terugmelding in Rethink en op het toestel en zet de instelling na de proef terug.
 
-The rethink management panel is available directly from the HA sidebar. It shows connected devices, their model IDs, and live packet monitoring per device.
-
-To also allow direct browser access at `http://<HA IP>:44401/`, enable the **Direct access** toggle in the add-on Configuration tab and restart.
-
----
-
-## Troubleshooting
-
-### Device does not appear in rethink after provisioning
-
-Check DNS first. From the provisioning machine (connected to the IoT network), verify:
-
-```bash
-nslookup common.lgthinq.com
-```
-
-It must resolve to your HA machine's IP. If it resolves to an LG server, DNS rewrites are not reaching the device.
-
-### Provisioning fails with `encrypt_val: ''` and `encryptRes:ffff`
-
-The `RTK_RTL8720cm` firmware has a strict PEM parser that rejects indented base64 content in the `rethink-setup.ts` certificate template. Apply the fix from [PR #81](https://github.com/anszom/rethink/pull/81) to your local copy of `rethink-setup.ts`: remove the leading whitespace (tabs) from lines 76–83 inside the `publicKey` template literal.
-
-### Device connects but no HA entities appear
-
-Check the rethink logs in the add-on Log tab. If you see:
-
-```
-thinq2 device type XYZ unknown
-```
-
-The device model is not yet supported. Check whether it can be aliased to an existing handler in `cloud/ha_bridge.ts` — see [PR #82](https://github.com/anszom/rethink/pull/82) for an example.
-
-### rethink loses MQTT connection to HA
-
-Re-add the `rethink` user in the Mosquitto add-on Configuration tab. The `logins` field can be silently reset after add-on updates.
-
-### Device connected but telemetry stops updating
-
-Power-cycle the AC unit. It will re-fetch its certificates from port 443 and re-establish the MQTTS session on port 8885.
+De upstream-driver kan afhankelijk van de capabilities ook AI Air, Soft Air, raamdetectie, jaloezieën, filters, timers, vermogen en energie aanbieden. Het geplande energiebudget van LG (AI kW Manager) is een afzonderlijke functie. Verifieer welke functies het toestel werkelijk meldt voordat je ze in automatiseringen gebruikt.

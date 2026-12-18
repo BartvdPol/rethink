@@ -1,29 +1,9 @@
-# hassio-rethink
+# Rethink voor Home Assistant OS
 
-Home Assistant OS add-on for [rethink](https://github.com/anszom/rethink) — a fully local replacement for LG's ThinQ cloud. LG AC units are re-provisioned to connect to this add-on instead of LG's servers. Device state is published to Home Assistant via MQTT auto-discovery. No internet access required after initial setup.
+Deze Home Assistant-app draait [Rethink](https://github.com/anszom/rethink) lokaal en publiceert ThinQ2-apparaten via MQTT Discovery. Installeer of update de app via **Instellingen → Apps → App Store → Repositories** met `https://github.com/BartvdPol/rethink`.
 
-Tested with LG wall-mount AC units using the `RTK_RTL8720cm` Wi-Fi module (`clip_ble_v1.9.223`, `protocolVer: 4.9`, `deviceType: 401`), models EZ09CSNCSJ1, EZ12CSUCA31, EZ12CSNNCSJ1.
+De app gebruikt de geïsoleerde Supervisor-netwerkconfiguratie en beheer via Ingress zoals de [officiële Rethink-app](https://github.com/anszom/rethink-ha). De launcher behoudt bestaande MQTT-opties, het bestaande CA-pad en de lokale modus. De upstream-optielader maakt standaard de cloudbridge beschikbaar en gebruikt andere apparaatpoorten.
 
-## Installation
+Zie [de appdocumentatie](rethink/DOCS.md) voor DNS, MQTT, koppelen en verificatie. De build gebruikt upstream v0.1.6 op commit `e1ebe57`, Node.js 24 en een vastgelegd lockfilepatch met beveiligingsupdates. Bij een upstream-update moet de patch opnieuw tegen de nieuwe lockfile worden beoordeeld.
 
-1. In Home Assistant, go to **Settings → Add-ons → Add-on Store → ⋮ → Repositories**
-2. Add this repository URL:
-   ```
-   https://github.com/oirad/hassio-rethink
-   ```
-3. Install **rethink – LG ThinQ Local Server** from the store
-
-## Documentation
-
-See the [add-on documentation](rethink/DOCS.md) for full setup instructions, including DNS configuration, device provisioning, and troubleshooting.
-
-## Patches applied to upstream
-
-This add-on builds rethink from source and applies the following patches pending upstream merge:
-
-- [PR #82](https://github.com/anszom/rethink/pull/82) — add `RAC_0B0001_WW` as alias for `RAC_056905_WW` handler
-- [PR #84](https://github.com/anszom/rethink/pull/84) — make management UI path-independent for reverse proxy compatibility (HA ingress)
-
-## License
-
-GPL-2.0 — see [LICENSE](LICENSE). This add-on builds and runs rethink, which is also GPL-2.0.
+GPL-2.0. Zie [LICENSE](LICENSE).

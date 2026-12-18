@@ -1,0 +1,2 @@
+rethink/run.sh text eol=lf
+rethink/upstream-dependencies.patch -text
