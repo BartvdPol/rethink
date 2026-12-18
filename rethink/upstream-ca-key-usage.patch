@@ -1,0 +1,26 @@
+diff --git a/util/pki.ts b/util/pki.ts
+index f3392c5..6fcfb0a 100644
+--- a/util/pki.ts
++++ b/util/pki.ts
+@@ -91,12 +91,7 @@ export async function loadIssuer(ca: Certificate): Promise<Issuer> {
+ 
+ const CA_COMMON_NAME = 'Rethink CA'
+ 
+-/**
+- * A self-signed RSA-4096 CA. Mirrors what `openssl req -x509 -newkey rsa:4096 -nodes`
+- * used to emit: a CN-only subject, a random 20-byte serial, and the v3_ca extensions
+- * (no keyUsage — this certificate used to double as the TLS server certificate, and
+- * appliances provisioned back then still carry it as their trust anchor).
+- */
++/** A self-signed RSA-4096 CA used only as a certificate issuer. */
+ export async function createSelfSignedCA(days = 3650): Promise<Certificate> {
+     const keys = await generateKeyPair('rsa-4096')
+     const cert = await x509.X509CertificateGenerator.createSelfSigned({
+@@ -108,6 +103,7 @@ export async function createSelfSignedCA(days = 3650): Promise<Certificate> {
+         keys,
+         extensions: [
+             new x509.BasicConstraintsExtension(true, undefined, true),
++            new x509.KeyUsagesExtension(x509.KeyUsageFlags.keyCertSign | x509.KeyUsageFlags.cRLSign, true),
+             await x509.SubjectKeyIdentifierExtension.create(keys.publicKey),
+             await x509.AuthorityKeyIdentifierExtension.create(keys.publicKey),
+         ],
