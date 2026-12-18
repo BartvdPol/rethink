@@ -44,4 +44,6 @@ De Wi-Fi-module heeft lokaal TCP 443 (provisioning) en TCP 8885 (apparaat-MQTT o
 
 Upstream ondersteunt Active Energy Control bij airco's die de bijbehorende capability melden. Rethink biedt dan in koelbedrijf een selectie met uit, 80%, 60% en 40%. De P12SND-productdocumentatie beschrijft energieregeling, maar de exacte ThinQ-model-ID, firmware-capabilities en beschikbare Rethink-entiteiten moeten op dit toestel nog worden vastgesteld. Test pas na succesvolle koppeling met de airco aan in koelbedrijf. Controleer de terugmelding in Rethink en op het toestel en zet de instelling na de proef terug.
 
+[ProtoART documenteert](https://protoart.net/knowledgebase/lg_cnremo_ata_wifi_http_api_mqtt_topics/) een binaire MQTT-instelling voor energiebesparing. Rethink kan daarnaast de afzonderlijke vermogenslimieten aanbieden wanneer de LG-module die capability bevestigt.
+
 De upstream-driver kan afhankelijk van de capabilities ook AI Air, Soft Air, raamdetectie, jaloezieën, filters, timers, vermogen en energie aanbieden. Het geplande energiebudget van LG (AI kW Manager) is een afzonderlijke functie. Verifieer welke functies het toestel werkelijk meldt voordat je ze in automatiseringen gebruikt.
