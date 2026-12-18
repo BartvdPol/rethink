@@ -14,25 +14,26 @@ fi
 jq '{
   hostname,
   homeassistant: {
-    mqtt_url: ("mqtt://" + (.mqtt_user | @uri) + ":" + (.mqtt_password | @uri) + "@" + .mqtt_host + ":" + (.mqtt_port | tostring)),
+    mqtt_url: ("mqtt://" + .mqtt_host + ":" + (.mqtt_port | tostring)),
     discovery_prefix: "homeassistant",
     rethink_prefix: "rethink",
-    mqtt_user: "",
-    mqtt_pass: ""
+    mqtt_user: .mqtt_user,
+    mqtt_pass: .mqtt_password
   },
   ca_key_file: "/data/ca.key",
   ca_cert_file: "/data/ca.cert",
   https_port: 443,
   mqtts_port: 8885,
   mqtt_port: 1885,
+  thinq1_http_port: {},
   thinq1_https_port: 46030,
   thinq1_port: 47878,
   management_port: 44401,
-  bridge: {storage_path: "/data/state"},
   log: ["status"]
 }' "$OPTIONS" > "$CONFIG.tmp"
 chmod 600 "$CONFIG.tmp"
 mv "$CONFIG.tmp" "$CONFIG"
 
+cd /app
 echo "[rethink] Starting local server"
 exec node /app/dist/rethink-cloud.js "$CONFIG"
