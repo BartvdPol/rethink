@@ -8,9 +8,9 @@ Zie [de appdocumentatie](rethink/DOCS.md) voor DNS, MQTT, koppelen en verificati
 
 ## Onderhoud en updates
 
-De app bouwt de getagde upstream v0.1.6 op commit `e1ebe57` met een vastgelegde multiarch Node.js 24-image en npm-lockfile. De Alpine-pakketten komen uit de pakketbron van die Alpine-versie. De twee patches bevatten beveiligingsupdates voor npm-afhankelijkheden en expliciet sleutelgebruik voor nieuw gegenereerde CA's. De CA-patch is ook toepasbaar in upstream.
+De app bouwt de getagde upstream v0.1.6 op commit `e1ebe57` met een vastgelegde multiarch Node.js 24-image en npm-lockfile. De Alpine-pakketten komen uit de pakketbron van die Alpine-versie. De lockfilepatch verhelpt bekende kwetsbaarheden in de vastgelegde dependencies. De afzonderlijke certificaatpatch voegt CA-sleutelgebruik toe en begrenst de looptijd van uitgegeven certificaten tot die van hun CA. Beide certificaatcorrecties zijn onafhankelijk van Home Assistant en geschikt voor upstream.
 
-Controleer bij een upstream-release eerst de release-notities, bestaande MQTT-entiteiten, de patches en de actuele Node 24-image. Werk vervolgens commit, lockfilepatch en waar nodig de Node-image bij. Bouw en test vóór een Supervisor-update met een appback-up. Verwijder patches zodra upstream dezelfde correcties bevat.
+Controleer bij een upstream-release de release-notities, wijzigingen aan LG-drivers en MQTT-identificatie, de patches en de actuele Node 24-image. Pin de gecontroleerde releasecommit. Verwijder een lokale patch zodra upstream de correctie bevat. Bouw de image, draai de upstream-tests en controleer de dependency-audit, strikte TLS en de provisioningroutes. Maak vóór installatie een appback-up. Controleer daarna CA-fingerprint, brokerverbinding en Discovery van hetzelfde bestaande toestel. De GitHub-repository en appslug moeten bij een update gelijk blijven.
 
 De officiële app gebruikt dezelfde drivers en biedt geïsoleerde poortmapping en Ingress. De persoonlijke app bewaart de bestaande app-identiteit, opties en privédata, gebruikt een expliciete externe broker en beperkt de configuratie tot lokale ThinQ2. Controleer bij een eventuele overstap de andere data- en CA-paden, brokeropties, bruginstelling en poorten vóór installatie.
 
